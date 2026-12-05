@@ -1,0 +1,6 @@
+{
+  "name": "BioGrid AP — Panta Bandham",
+  "description": "AI Biomass-to-CBG Supply Chain, Circular Organic Manure (FOM) Backhaul Barter, and Zero-Burn Farmer Empowerment Platform for Andhra Pradesh.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

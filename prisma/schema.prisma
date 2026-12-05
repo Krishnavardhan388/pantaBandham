@@ -1,0 +1,126 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [postgis]
+}
+
+enum UserRole {
+  FARMER
+  DRIVER
+  PLANT_MANAGER
+  ADMIN
+}
+
+enum DigesterPriority {
+  HIGH
+  MEDIUM
+  NORMAL
+}
+
+model User {
+  id            String        @id @default(uuid())
+  name          String
+  phone         String        @unique
+  role          UserRole      @default(FARMER)
+  village       String
+  mandal        String
+  languagePref  String        @default("te") @map("language_pref")
+  upiId         String?       @map("upi_id")
+  farmListings  FarmListing[]
+  transactions  Transaction[]
+  greenCredits  GreenCredit[]
+
+  @@map("users")
+}
+
+model FarmListing {
+  id              String   @id @default(uuid())
+  farmerId        String   @map("farmer_id")
+  farmer          User     @relation(fields: [farmerId], references: [id])
+  geom            Unsupported("geometry(Point, 4326)")
+  cropType        String   @map("crop_type")
+  acreage         Decimal  @db.Decimal(6, 2)
+  harvestDate     DateTime @map("harvest_date") @db.Date
+  estimatedTonnes Decimal  @map("estimated_tonnes") @db.Decimal(6, 2)
+  moistureGrade   String   @default("A") @map("moisture_grade")
+  optimalBaleDate DateTime @map("optimal_bale_date") @db.Date
+  rainRushAlert   Boolean  @default(false) @map("rain_rush_alert")
+  manureBarterPct Int      @default(0) @map("manure_barter_pct")
+  clusterId       String?  @map("cluster_id")
+  status          String   @default("CLUSTERED")
+
+  @@map("farm_listings")
+}
+
+model PickupCluster {
+  id                    String        @id @default(uuid())
+  clusterCode           String        @unique @map("cluster_code")
+  villageName           String        @map("village_name")
+  centerGeom            Unsupported("geometry(Point, 4326)") @map("center_geom")
+  targetTonnes          Decimal       @default(10.0) @map("target_tonnes") @db.Decimal(6, 2)
+  currentTonnes         Decimal       @default(0.0) @map("current_tonnes") @db.Decimal(6, 2)
+  assignedDriverId      String?       @map("assigned_driver_id")
+  scheduledDate         DateTime      @map("scheduled_date") @db.Date
+  backhaulFomTonnes     Decimal       @default(0.0) @map("backhaul_fom_tonnes") @db.Decimal(6, 2)
+  optimizedRouteGeojson Json?         @map("optimized_route_geojson")
+  status                String        @default("FILLING")
+  lotPassports          LotPassport[]
+
+  @@map("pickup_clusters")
+}
+
+model LotPassport {
+  id               String           @id @default(uuid())
+  clusterId        String           @map("cluster_id")
+  cluster          PickupCluster    @relation(fields: [clusterId], references: [id])
+  qrCode           String           @unique @map("qr_code")
+  actualWeightKg   Int              @map("actual_weight_kg")
+  moisturePct      Decimal          @map("moisture_pct") @db.Decimal(4, 1)
+  ashRisk          String           @default("LOW") @map("ash_risk")
+  stackTempC       Decimal          @default(31.0) @map("stack_temp_c") @db.Decimal(4, 1)
+  digesterPriority DigesterPriority @default(NORMAL) @map("digester_priority")
+  methaneEstNm3    Int              @map("methane_est_nm3")
+  settledAt        DateTime?        @map("settled_at")
+  transactions     Transaction[]
+  greenCredits     GreenCredit[]
+
+  @@map("lot_passports")
+}
+
+model Transaction {
+  id               String      @id @default(uuid())
+  lotId            String      @map("lot_id")
+  lot              LotPassport @relation(fields: [lotId], references: [id])
+  farmerId         String      @map("farmer_id")
+  farmer           User        @relation(fields: [farmerId], references: [id])
+  grossAmount      Decimal     @map("gross_amount") @db.Decimal(10, 2)
+  balingCost       Decimal     @map("baling_cost") @db.Decimal(10, 2)
+  transportCost    Decimal     @map("transport_cost") @db.Decimal(10, 2)
+  dryBonus         Decimal     @map("dry_bonus") @db.Decimal(10, 2)
+  greenCreditBonus Decimal     @map("green_credit_bonus") @db.Decimal(10, 2)
+  fomBarterValue   Decimal     @map("fom_barter_value") @db.Decimal(10, 2)
+  netUpiPayout     Decimal     @map("net_upi_payout") @db.Decimal(10, 2)
+  upiRefNo         String?     @map("upi_ref_no")
+  status           String      @default("SETTLED")
+
+  @@map("transactions")
+}
+
+model GreenCredit {
+  id            String      @id @default(uuid())
+  farmerId      String      @map("farmer_id")
+  farmer        User        @relation(fields: [farmerId], references: [id])
+  lotId         String      @map("lot_id")
+  lot           LotPassport @relation(fields: [lotId], references: [id])
+  acresUnburned Decimal     @map("acres_unburned") @db.Decimal(6, 2)
+  co2SavedKg    Decimal     @map("co2_saved_kg") @db.Decimal(10, 2)
+  certHash      String      @unique @map("cert_hash")
+  issuedAt      DateTime    @default(now()) @map("issued_at")
+
+  @@map("green_credits")
+}
