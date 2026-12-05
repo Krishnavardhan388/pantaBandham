@@ -1,7 +1,7 @@
 # BioGrid AP — Panta Bandham (పంట బంధం)
 
 AI-powered Biomass-to-Compressed Biogas (CBG) Supply Chain, Circular Organic Manure (FOM) Backhaul Barter, and Zero-Burn Farmer Empowerment Platform built for **Andhra Pradesh** (aligned with **Swarna Andhra Vision @2047** and **India's GOBARdhan 2026**).
-
+https://pantabandam.vercel.app/
 ## Quick Start (Demo Seed Mode)
 
 ```bash
